@@ -5,6 +5,7 @@ function validCpt(data) {
     const text = v => typeof v === 'string';
     const rules = {
         jobs: j => text(j.address) && ['planned','done','cancelled'].includes(j.status) &&
+            (!Object.hasOwn(j,'plan') || (typeof module!=='undefined'?require('./ledger'):Ledger).validPlan(j)) &&
             ['rate','extra','collect','trucks','share'].every(k => num(j[k])) && j.share<=100 &&
             (j.jobType!=='shared' || (num(j.pumps) && j.pumps>=2 && j.pumps<=100)) &&
             (j.jobType!=='helper' || (num(j.helperPay) && j.helperPay<=j.rate)),

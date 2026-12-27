@@ -35,10 +35,10 @@ async function forceChange(current){
 }
 const management=(()=>{
     const by=id=>document.getElementById(id);
-    const resource={jobs:'Trabajos',fuel:'Combustible',expenses:'Gastos',payments:'Pagos',earnings:'Ganancias',finance:'Información financiera',zones:'Tarifas por zona',reports:'Informes semanales',history:'Historial',png:'PNG',pdf:'PDF',json:'JSON',imports:'Importación',users:'Usuarios',roles:'Roles',permissions:'Permisos',backups:'Respaldos',audit:'Auditoría',settings:'Configuración'};
+    const resource={financialReview:'Revisión financiera',distribution:'Repartos',financialConfig:'Configuración financiera',financialHistory:'Historial financiero',jobs:'Trabajos',fuel:'Combustible',expenses:'Gastos',payments:'Pagos',earnings:'Ganancias',finance:'Información financiera',zones:'Tarifas por zona',reports:'Informes semanales',history:'Historial',png:'PNG',pdf:'PDF',json:'JSON',imports:'Importación',users:'Usuarios',roles:'Roles',permissions:'Permisos',backups:'Respaldos',audit:'Auditoría',settings:'Configuración'};
     const verbs={read:'Consultar',create:'Crear',edit:'Editar',delete:'Eliminar',export:'Exportar',manage:'Administrar'};
     const roles={OWNER:'Propietario',ADMIN:'Administrador',SUPERVISOR:'Supervisor',OPERATOR:'Operador'};
-    const labels={overview:'Resumen',users:'Gestión de usuarios',roles:'Roles y permisos',sessions:'Sesiones activas',audit:'Auditoría',backups:'Respaldos internos',usb:'USB externo',security:'Seguridad',settings:'Configuración',assignment:'Asignar registros'};
+    const labels={foundation:'Finanzas del negocio',overview:'Resumen',users:'Gestión de usuarios',roles:'Roles y permisos',sessions:'Sesiones activas',audit:'Auditoría',backups:'Respaldos internos',usb:'USB externo',security:'Seguridad',settings:'Configuración',assignment:'Asignar registros'};
     const date=v=>v?new Date(v).toLocaleString('es-US'):'Sin registro';
     let root,body,notice,tabs,model,current,sequence=0;
     const div=(parent,cls)=>uiNode('div',parent,null,cls);
@@ -85,7 +85,7 @@ const management=(()=>{
         for(const [key,ops] of Object.entries(model.schema)){
             add(resource[key],...columns.map(op=>cell=>{
                 if(!ops.split(' ').includes(op)||['permissions','roles','settings'].includes(key)||
-                    (role!=='ADMIN'&&['users','backups','audit'].includes(key))){
+                    (role!=='ADMIN'&&['users','backups','audit','financialConfig','financialHistory'].includes(key))){
                     cell.textContent='—';return;
                 }
                 const scoped=['jobs','fuel','expenses','payments'].includes(key)&&op==='read';
@@ -268,7 +268,8 @@ const management=(()=>{
         try{
             model=await api('manage');
             if(seq!==sequence)return;
-            if(tab==='users')users();
+            if(tab==='foundation')await Foundation.panel(body);
+            else if(tab==='users')users();
             else if(tab==='roles')roleEditor();
             else if(tab==='sessions')sessions();
             else if(tab==='security')security();
@@ -301,12 +302,14 @@ const management=(()=>{
         }catch(e){tell(e.message,true);}
     }
     function start(){
+        Foundation.start();
         root=by('control21');
         uiNode('p',root,member.username+' · '+roles[member.role],'badge');
         uiNode('h2',root,member.role==='OPERATOR'?'Mi cuenta':'Administración');
         tabs=div(root,'tabs21');
         notice=uiNode('p',root);notice.setAttribute('role','status');body=div(root);
         for(const [k,label] of Object.entries(labels)){
+            if(k==='foundation'&&!allowed('financialConfig','manage')&&!(allowed('finance')&&(allowed('financialReview')||allowed('financialHistory'))))continue;
             if(k==='users'&&!allowed('users','manage')||['roles','settings','assignment'].includes(k)&&member.role!=='OWNER'||
                 k==='audit'&&!allowed('audit')||['usb','backups'].includes(k)&&!allowed('backups'))continue;
             btn(tabs,label,()=>open(k)).dataset.tab=k;
