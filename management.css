@@ -1,0 +1,32 @@
+#control21{--lime:#b4de91;min-width:0}
+#control21 [hidden],body [data-denied]{display:none!important}
+#control21 h2,#control21 h3{margin:12px 0}
+#control21 .badge{color:var(--lime);font-size:.8rem;letter-spacing:.06em}
+#control21 .tabs21,#control21 .row21{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:12px 0}
+#control21 button,#control21 input,#control21 select{margin:0}
+#control21 button{width:auto;font-size:.88rem;padding:10px 13px;line-height:1.25}
+#control21 button[aria-selected=true]{background:var(--lime);color:#142619}
+#control21 .grid21{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+#control21 .cell21{padding:13px;background:#222930;border:1px solid #394048;border-radius:12px;overflow-wrap:anywhere}
+#control21 .cell21 strong{display:block;margin-top:6px}
+#control21 .grid21 label{margin:0;display:grid;gap:6px;align-content:start}
+#control21 .scroll21{overflow:auto;max-height:62vh;overscroll-behavior:contain;border:1px solid #394048;border-radius:12px;margin:14px 0}
+#control21 table{width:100%;border-collapse:collapse;font-size:.86rem}
+#control21 td,#control21 th{text-align:left;padding:10px;border-bottom:1px solid #394048;white-space:nowrap}
+#control21 th{position:sticky;top:0;background:#272f35;z-index:1}
+#control21 th:first-child,#control21 td:first-child{position:sticky;left:0;background:#272f35}
+#control21 th:first-child{z-index:2}
+#control21 td select{min-width:112px;font-size:.84rem;padding:7px}
+#control21 small{display:block;white-space:normal}
+#control21 .warn21{color:#ffd89e}
+#control21 .ok21{color:var(--lime)}
+#control21 .btnDanger{background:#802e31}
+#control21 input[type=checkbox]{width:20px;height:20px;accent-color:var(--lime)}
+#control21 label.tick21{display:flex;gap:8px;align-items:center;margin:6px 0}
+#secure21{width:min(420px,94vw);border:1px solid #4c575d;background:#1c2126;color:#fff;border-radius:18px;padding:22px}
+#secure21::backdrop{background:#000c}
+#secure21 form{display:grid;gap:12px}
+#secure21 button{margin:0}
+#secure21 output{overflow-wrap:anywhere;user-select:all;color:#caf2ab}
+@media(max-width:480px){#control21 button{font-size:.82rem;padding:10px}#control21 .tabs21 button{flex:1 0 40%}}
+@media print{#control21,#secure21{display:none!important}body.noPrint21>*{display:none!important}}

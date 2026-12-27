@@ -1,6 +1,6 @@
 (()=>{
-const key='cpt-alert-seen-v1';let seen={};try{seen=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
-function mark(id){seen[id]=Date.now();try{localStorage.setItem(key,JSON.stringify(seen))}catch{}}
+const key='cpt-alert-seen-v1';let seen={};try{if(!localAccess)seen=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+function mark(id){seen[id]=Date.now();try{localStorage.setItem(localAccess?key+':'+member.id:key,JSON.stringify(seen))}catch{}}
 function items(now=new Date()){
  const day=today(), tomorrow=shiftDate(day,1), w=monday(day), mins=now.getHours()*60+now.getMinutes(), sat=now.getDay()===6, planned=db.jobs.filter(j=>j.status==='planned'), t=totals(w), pending=t.pay-received(w);
  let a=[{id:'tomorrow-'+day,title:'Trabajos de mañana · 8:00 p. m.',detail:planned.filter(j=>j.date===tomorrow).length+' trabajos programados',due:mins>=1200&&planned.some(j=>j.date===tomorrow)}];

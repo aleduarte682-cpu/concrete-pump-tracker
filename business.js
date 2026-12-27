@@ -1,7 +1,8 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {getAuth,setPersistence,browserLocalPersistence,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {getDatabase,ref,get,push,set,onValue,runTransaction} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
-const app=initializeApp({apiKey:'AIzaSyBgD6RKqARtaUR_1Y9qJrwG0xcooNS7YqM',authDomain:'concrete-pump-tracker.firebaseapp.com',projectId:'concrete-pump-tracker',databaseURL:'https://concrete-pump-tracker-default-rtdb.firebaseio.com',appId:'1:355176704209:web:c901b0ec3f107f8404bdf0'},'cpt-business');
+import firebaseWeb from './firebase-web.config.js';
+const app=initializeApp(firebaseWeb,'cpt-business');
 const auth=getAuth(app),store=getDatabase(app),$=id=>document.getElementById(id),owner='Do1Asv6VGdXiVYGZ6K61vICELGG2',company='mix-miami-concrete';let base=null,role=null,stop=null,data={},generation=0,spaces={},editing=null,panel='overview',saving=false;
 const status=s=>$('status').textContent=s,err=e=>status('No se completó la operación: '+(e.code||e.message||'error'));
 const dateStr=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,monday=s=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return dateStr(d)},money=n=>(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
