@@ -3,15 +3,21 @@ function validCpt(data) {
         Number.isFinite(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
     const num = v => Number.isSafeInteger(v) && v >= 0;
     const text = v => typeof v === 'string';
+    // Classification is optional. Historic rows without it stay valid.
+    const cost = x => (x.payer === undefined && x.refundPercent === undefined) ||
+        (['operator','owner'].includes(x.payer) && num(x.refundPercent) && x.refundPercent<=100 &&
+            (x.payer==='operator' || x.refundPercent===0));
     const rules = {
         jobs: j => text(j.address) && ['planned','done','cancelled'].includes(j.status) &&
             (!Object.hasOwn(j,'plan') || (typeof module!=='undefined'?require('./ledger'):Ledger).validPlan(j)) &&
             ['rate','extra','collect','trucks','share'].every(k => num(j[k])) && j.share<=100 &&
+            (j.collectHeld===undefined || (['operator','owner'].includes(j.collectHeld) && j.collect>0)) &&
             (j.jobType!=='shared' || (num(j.pumps) && j.pumps>=2 && j.pumps<=100)) &&
             (j.jobType!=='helper' || (num(j.helperPay) && j.helperPay<=j.rate)),
-        fuel: f => num(f.amount) && text(f.type),
-        payments: p => num(p.amount) && date(p.week),
-        expenses: e => num(e.amount) && text(e.description) &&
+        fuel: f => num(f.amount) && text(f.type) && cost(f),
+        payments: p => num(p.amount) && date(p.week) &&
+            (p.type===undefined || ['settlement','partial','advance','other'].includes(p.type)),
+        expenses: e => num(e.amount) && cost(e) && text(e.description) &&
             text(e.category) && ['Camioneta','Bomba','Otro'].includes(e.equipment)
     };
     return data?.version===1 && Object.entries(rules).every(([key,check]) => {

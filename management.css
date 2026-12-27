@@ -21,7 +21,7 @@
 #control21 .warn21{color:#ffd89e}
 #control21 .ok21{color:var(--lime)}
 #control21 .btnDanger{background:#802e31}
-#control21 input[type=checkbox]{width:20px;height:20px;accent-color:var(--lime)}
+#control21 input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--lime)}
 #control21 label.tick21{display:flex;gap:8px;align-items:center;margin:6px 0}
 #secure21{width:min(420px,94vw);border:1px solid #4c575d;background:#1c2126;color:#fff;border-radius:18px;padding:22px}
 #secure21::backdrop{background:#000c}
@@ -30,3 +30,6 @@
 #secure21 output{overflow-wrap:anywhere;user-select:all;color:#caf2ab}
 @media(max-width:480px){#control21 button{font-size:.82rem;padding:10px}#control21 .tabs21 button{flex:1 0 40%}}
 @media print{#control21,#secure21{display:none!important}body.noPrint21>*{display:none!important}}
+#review41 article button{margin-top:10px!important}
+#review41 details{margin:14px 0}
+#review41 summary{cursor:pointer;padding:6px 0}

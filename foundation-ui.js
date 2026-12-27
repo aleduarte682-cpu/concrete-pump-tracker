@@ -1,7 +1,7 @@
 'use strict';
 const Foundation=(()=>{
     let current,box,rows,preview,version;
-    const el=(p,t,s)=>uiNode(t,p,s);
+    const el=(p,t,s,c)=>uiNode(t,p,s,c);
     function field(p,title,value,options){
         const label=el(p,'label',title),input=el(label,options?'select':'input');
         if(options)for(const [id,text] of Object.entries(options))input.add(new Option(text,id));
@@ -19,6 +19,120 @@ const Foundation=(()=>{
     const rules={job:'Por trabajo',day:'Por día',truck:'Por camión',percent:'Porcentaje',equal:'Partes iguales',custom:'Personalizado'};
     const decimalKeys=['operator','owner','extra','fuel','tax','helperRate'];
     const fmt=n=>(n/100).toFixed(2);
+    const held={operator:'Cobro en manos del operador',owner:'Cobro entregado al dueño'};
+    const payTypes={settlement:'Liquidación semanal',partial:'Pago parcial',advance:'Adelanto',other:'Otro'};
+    const costText=x=>!x.payer?'':x.payer==='owner'?'Pagado por el dueño':'Pagado por el operador · reembolso '+x.refundPercent+' %';
+    const jobText=j=>[{pump:'Bombeo individual',shared:'Bombeo compartido',helper:'Servicio de ayudante'}[j.jobType],held[j.collectHeld]].filter(Boolean).join(' · ');
+    const reviewGroups=[
+        {title:'Trabajos',kinds:['jobs'],help:'Marca los trabajos y elige su modalidad. Para un bombeo compartido, abre el trabajo.',
+            text:j=>[j.date,j.address,j.trucks+(j.trucks===1?' camión':' camiones'),'total '+money(gross(j)/100),'operador '+money(own(j)/100),j.collect?'cobro '+money(j.collect/100):''],
+            state:jobText},
+        {title:'Combustible y gastos',kinds:['fuel','expenses'],help:'Indica quién pagó. El porcentaje queda anotado. El cierre semanal sigue usando 50 % por ahora.',
+            text:x=>[x.date,x.description||x.type,money(x.amount/100)],state:costText},
+        {title:'Pagos',kinds:['payments'],help:'Indica qué fue cada pago recibido.',
+            text:p=>[p.date,'semana '+p.week,money(p.amount/100)],state:p=>payTypes[p.type]||''}
+    ];
+    // Each action returns the completed row or throws. Amounts must stay identical.
+    function classify(kind,x,change){
+        const next=change({...x});
+        if(kind==='jobs'){
+            const a=Ledger.calculate(x),b=Ledger.calculate(next);
+            if(a.gross!==b.gross||a.own!==b.own)throw Error('Ese cambio modificaría el importe del trabajo del '+x.date+'. Ábrelo para revisarlo.');
+        }
+        return next;
+    }
+    const asPump=j=>{
+        if(!j.trucks)throw Error('El trabajo del '+j.date+' no tiene camiones. Usa Servicio de ayudante o ábrelo para corregirlo.');
+        return {...j,jobType:'pump'};
+    };
+    const asHelper=j=>{
+        if(j.trucks)throw Error('El trabajo del '+j.date+' tiene camiones. Un servicio de ayudante no lleva camiones.');
+        return {...j,jobType:'helper',helperPay:own(j)};
+    };
+    const asHeld=who=>j=>{
+        if(!j.collect)throw Error('El trabajo del '+j.date+' no tiene cobro al cliente.');
+        return {...j,collectHeld:who};
+    };
+    async function reviewPanel(root){
+        const section=el(root,'details');section.id='review41';
+        const title=el(section,'summary'),intro=el(section,'p');
+        const search=field(section,'Filtrar por fecha, dirección o motivo','');
+        const tick=el(section,'label','','tick21'),all=el(tick,'input');all.type='checkbox';tick.append('Mostrar también los ya completados');
+        const msg=el(section,'p');msg.setAttribute('role','status');
+        const boxes=reviewGroups.map(g=>({g,box:el(section,'details')}));
+        let list=[],busy=false;
+        const marked=new Set(),ref=(k,id)=>k+'/'+id;
+        async function load(){
+            list=await api('financial-review');
+            title.textContent='Registros por completar ('+list.length+')';
+            intro.textContent=list.length?'Marca uno o varios y pulsa el botón que corresponda. Los importes no cambian.':'No queda ningún registro por completar.';
+        }
+        async function run(group,label,change){
+            if(busy)return;
+            const rows=group.kinds.flatMap(k=>db[k].filter(x=>marked.has(ref(k,x.id))).map(x=>[k,x]));
+            busy=true;
+            try{
+                if(!rows.length)throw Error('Marca al menos un registro.');
+                if(!revision||pending)throw Error('Hay un guardado pendiente o la copia es local. Recarga la página.');
+                const done=new Map(rows.map(([k,x])=>[ref(k,x.id),classify(k,x,change)]));
+                if(!confirm('¿Guardar «'+label+'» en '+rows.length+(rows.length===1?' registro?':' registros?')))return;
+                for(const k of group.kinds)db[k]=db[k].map(x=>done.get(ref(k,x.id))||x);
+                save();await writes;
+                if(!revision)throw Error('No se guardó en la base. Recarga la página y revisa el aviso superior.');
+                marked.clear();await load();draw();
+                msg.className='ok21';msg.textContent='Guardado: '+label+' · '+rows.length+(rows.length===1?' registro.':' registros.');
+            }catch(e){msg.className='warn21';msg.textContent=e.message}
+            finally{busy=false}
+        }
+        function draw(){
+            const query=search.value.trim().toLowerCase();
+            for(const {g,box} of boxes){
+                box.replaceChildren();
+                const items=g.kinds.flatMap(k=>db[k].filter(x=>!x.plan).map(x=>({k,x,why:list.find(r=>r.id===x.id&&reviewKind[r.kind]===k)})))
+                    .filter(i=>i.why||all.checked)
+                    .map(i=>({...i,text:g.text(i.x).filter(Boolean).join(' · '),state:g.state(i.x),reasons:i.why?.reasons.join(' · ')||''}))
+                    .filter(i=>[i.text,i.state,i.reasons].join(' ').toLowerCase().includes(query))
+                    .sort((a,b)=>b.x.date.localeCompare(a.x.date));
+                el(box,'summary',g.title+' ('+items.length+')');
+                const can=g.kinds.every(k=>allowed(k,'edit'));
+                el(box,'p',can?g.help:'Solo consulta: tu cuenta no puede completar estos registros.');
+                const bar=el(box,'div',null,'row21');bar.hidden=!can;
+                const act=(label,change)=>button(bar,label,()=>run(g,label,change));
+                if(g.kinds[0]==='jobs'){
+                    act('Bombeo individual',asPump);act('Servicio de ayudante',asHelper);
+                    if(items.some(i=>i.x.collect))for(const [who,label] of Object.entries(held))act(label,asHeld(who));
+                }else if(g.kinds[0]==='payments'){
+                    for(const [type,label] of Object.entries(payTypes))act(label,p=>({...p,type}));
+                }else{
+                    const percent=field(bar,'Reembolso (%)',String((current?.settings.fuel??5000)/100));percent.inputMode='numeric';
+                    act('Lo pagó el operador',x=>{
+                        const n=Number(percent.value.trim());
+                        if(!percent.value.trim()||!Number.isInteger(n)||n<0||n>100)throw Error('El reembolso debe ser un número entero de 0 a 100.');
+                        return {...x,payer:'operator',refundPercent:n};
+                    });
+                    act('Lo pagó el dueño',x=>({...x,payer:'owner',refundPercent:0}));
+                }
+                const checks=[];
+                if(can&&items.length>1){
+                    const line=el(box,'label','','tick21'),master=el(line,'input');master.type='checkbox';line.append('Marcar los '+items.length+' de esta lista');
+                    master.onchange=()=>{for(const c of checks){c.checked=master.checked;c.onchange()}};
+                }
+                for(const i of items){
+                    const card=el(box,'article'),line=el(card,'label','','tick21'),check=el(line,'input'),id=ref(i.k,i.x.id);
+                    check.type='checkbox';check.disabled=!can;check.checked=marked.has(id);
+                    check.onchange=()=>{check.checked?marked.add(id):marked.delete(id)};checks.push(check);
+                    line.append(i.text);
+                    if(i.state)el(card,'small',i.state,'ok21');
+                    if(i.reasons)el(card,'small','Falta: '+i.reasons,'warn21');
+                    if(can&&i.k==='jobs')button(card,'Abrir trabajo',()=>edit41(i.x.id));
+                }
+            }
+        }
+        search.oninput=()=>{marked.clear();draw()};all.onchange=()=>{marked.clear();draw()};
+        await load();draw();
+    }
+    const reviewKind={Trabajo:'jobs',Pago:'payments',Combustible:'fuel',Gasto:'expenses'};
+    const edit41=id=>window.edit(id);
     async function panel(body){
         const root=el(body,'div');
         if(allowed('financialConfig','manage')){
@@ -52,19 +166,7 @@ const Foundation=(()=>{
             };
         }
         if(allowed('finance')&&allowed('financialReview')){
-            const section=el(root,'details');el(section,'summary','Revisión histórica');
-            const list=await api('financial-review');
-            el(section,'p',list.length+' registros para revisar. Una tarifa de cero puede ser válida. No se modifican ni clasifican registros.');
-            const search=field(section,'Filtrar por fecha, tipo, motivo o ID','');
-            const results=el(section,'div');
-            const refresh=()=>{
-                results.replaceChildren();
-                for(const x of list){
-                    const text=[x.date,x.kind,x.id,...x.reasons,x.zero?'Tarifa registrada $0':''].filter(Boolean).join(' · ');
-                    if(text.toLowerCase().includes(search.value.trim().toLowerCase()))el(results,'article',text);
-                }
-            };
-            search.oninput=refresh;refresh();
+            await reviewPanel(root);
         }
         if(allowed('financialHistory')&&allowed('finance')&&(allowed('distribution')||allowed('distribution','manage'))&&['jobs','payments','expenses','fuel'].every(k=>member.rights[k].read==='all')){
             const log=el(root,'details');el(log,'summary','Historial financiero protegido');

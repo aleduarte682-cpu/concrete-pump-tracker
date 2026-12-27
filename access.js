@@ -142,13 +142,19 @@ const vault=(()=>{
         if(opened){clearTimeout(timer);timer=setTimeout(lock,Math.min(1800000,Math.max(0,absolute-Date.now())));}
     }
     function start(){
-        const form=document.getElementById('localLogin'),msg=document.getElementById('accessMessage'),submit=form.querySelector('button');
+        const form=document.getElementById('localLogin'),msg=document.getElementById('accessMessage'),submit=form.querySelector('button[type=submit]');
+        const secret=form.elements.password,eye=document.getElementById('showPassword');
+        const reveal=on=>{
+            secret.type=on?'text':'password';eye.textContent=on?'Ocultar':'Mostrar';
+            eye.setAttribute('aria-label',eye.textContent+' contraseña');
+        };
+        eye.onclick=()=>{reveal(secret.type==='password');secret.focus();};
         form.onsubmit=async event=>{
             event.preventDefault();
             if(submit.disabled)return;
             submit.disabled=true;msg.textContent='Verificando…';
             const username=form.elements.username.value.trim().normalize('NFKC').toLowerCase(),password=form.elements.password.value;
-            form.elements.password.value='';
+            form.elements.password.value='';reveal(false);
             try{
                 let response;
                 try{response=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
