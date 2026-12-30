@@ -71,5 +71,5 @@ function assist(){$('assiststatus').textContent='';const raw=$('message').value.
 // Pegar directamente desde WhatsApp.
 $('pastemessage').onclick=async()=>{
  try{const t=await navigator.clipboard.readText();if(!t.trim())throw Error();$('message').value=t;assist()}
- catch{$('message').focus();$('assiststatus').textContent='El navegador no permitió pegar solo. Mantén el dedo en el cuadro, elige Pegar y pulsa Interpretar mensaje.'}
+ catch{$('message').focus();$('assiststatus').textContent='El navegador no permitió pegar solo. Mantén el dedo en el cuadro, elige Pegar y pulsa Leer mensaje.'}
 };
