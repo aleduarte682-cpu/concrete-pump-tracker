@@ -2,7 +2,7 @@
 const key='cpt-alert-seen-v1';let seen={};try{if(!localAccess)seen=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
 function mark(id){seen[id]=Date.now();try{localStorage.setItem(localAccess?key+':'+member.id:key,JSON.stringify(seen))}catch{}}
 function items(now=new Date()){
- const day=today(), tomorrow=shiftDate(day,1), w=monday(day), mins=now.getHours()*60+now.getMinutes(), sat=now.getDay()===6, planned=db.jobs.filter(j=>j.status==='planned'), t=totals(w), pending=t.pay-received(w);
+ const day=today(), tomorrow=shiftDate(day,1), w=monday(day), mins=now.getHours()*60+now.getMinutes(), sat=now.getDay()===6, planned=db.jobs.filter(j=>mine(j)&&j.status==='planned'), t=totals(w), pending=t.pay-received(w);
  let a=[{id:'tomorrow-'+day,title:'Trabajos de mañana · 8:00 p. m.',detail:planned.filter(j=>j.date===tomorrow).length+' trabajos programados',due:mins>=1200&&planned.some(j=>j.date===tomorrow)}];
  for(const j of planned.filter(j=>j.date===day&&j.hour)){let time=new Date(j.date+'T'+j.hour),diff=time-now;a.push({id:'job-'+j.id+'-'+j.date+'-'+j.hour,title:'Próxima obra · '+j.hour,detail:j.address,due:diff>=0&&diff<=3600000})}
  a.push({id:'close-'+w,title:'Cierre semanal · sábado 12:00 p. m.',detail:'Revisa los trabajos antes de enviar el cierre.',due:sat&&mins>=720},{id:'pay-'+w,title:'Pago pendiente · sábado 6:00 p. m.',detail:pending>0?'Diferencia estimada: '+money(pending/100):'Sin diferencia pendiente estimada.',due:sat&&mins>=1080&&pending>0},{id:'backup-'+w,title:'Respaldo JSON · sábado 7:00 p. m.',detail:'Exporta una copia de seguridad.',due:sat&&mins>=1140});return a;

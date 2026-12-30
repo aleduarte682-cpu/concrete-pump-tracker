@@ -15,6 +15,10 @@ function confidential(title,inputs=[],value=''){
             const i=uiNode('input',uiNode('label',form,label));
             i.type='password';i.required=true;i.maxLength=256;i.autocomplete='off';return i;
         });
+        if(fields.length){
+            const see=uiNode('label',form,null,'tick21'),box=uiNode('input',see);box.type='checkbox';see.append('Mostrar lo que escribo');
+            box.onchange=()=>fields.forEach(i=>i.type=box.checked?'text':'password');
+        }
         if(value)uiNode('output',form,value);
         const go=uiNode('button',form,value?'Cerrar':'Confirmar');
         go.type='submit';
@@ -36,7 +40,7 @@ async function forceChange(current){
 const management=(()=>{
     const by=id=>document.getElementById(id);
     const resource={financialReview:'Revisión financiera',distribution:'Repartos',financialConfig:'Configuración financiera',financialHistory:'Historial financiero',jobs:'Trabajos',fuel:'Combustible',expenses:'Gastos',payments:'Pagos',earnings:'Ganancias',finance:'Información financiera',zones:'Tarifas por zona',reports:'Informes semanales',history:'Historial',png:'PNG',pdf:'PDF',json:'JSON',imports:'Importación',users:'Usuarios',roles:'Roles',permissions:'Permisos',backups:'Respaldos',audit:'Auditoría',settings:'Configuración'};
-    const verbs={read:'Consultar',create:'Crear',edit:'Editar',delete:'Eliminar',export:'Exportar',manage:'Administrar'};
+    const verbs={read:'Consultar',create:'Crear',edit:'Editar',delete:'Eliminar',export:'Exportar',assign:'Asignar a otros',manage:'Administrar'};
     const roles={OWNER:'Propietario',ADMIN:'Administrador',SUPERVISOR:'Supervisor',OPERATOR:'Operador'};
     const labels={foundation:'Finanzas del negocio',overview:'Resumen',users:'Gestión de usuarios',roles:'Roles y permisos',sessions:'Sesiones activas',audit:'Auditoría',backups:'Respaldos internos',usb:'USB externo',security:'Seguridad',settings:'Configuración',assignment:'Asignar registros'};
     const date=v=>v?new Date(v).toLocaleString('es-US'):'Sin registro';
@@ -235,14 +239,15 @@ const management=(()=>{
         s.history.filter(e=>usb?e.event==='replicate':e.event!=='replicate').forEach(e=>add(date(e.at),e.event,e.status,e.revision||'—'));
         uiNode('p',body,'Para restaurar en una base nueva, sigue RECUPERACION.md en el equipo autorizado. La clave nunca se envía al navegador.');
     }
+    async function password(){
+        const p=await confidential('Cambiar contraseña',['Contraseña actual','Nueva contraseña · mínimo 15 caracteres','Repite la nueva contraseña']);
+        if(!p)return;
+        if(p[1]!==p[2])throw Error('Las contraseñas nuevas no coinciden.');
+        await writes;await vault.change(p[0],p[1]);
+    }
     function security(){
         uiNode('p',body,'Utiliza una frase de 15 a 256 caracteres. Guarda los borradores de otros perfiles antes de cambiar tu contraseña.');
-        btn(row(body),'Cambiar mi contraseña',async()=>{
-            const p=await confidential('Cambiar contraseña',['Clave actual','Nueva clave','Confirmar nueva clave']);
-            if(!p)return;
-            if(p[1]!==p[2])throw Error('Las claves no coinciden.');
-            await writes;await vault.change(p[0],p[1]);
-        });
+        btn(row(body),'Cambiar mi contraseña',password);
         if(member.role==='OWNER'){
             if(!member.confirmed)btn(row(body),'Confirmar OWNER y retirar acceso anterior',async()=>{
                 const p=await confidential('Confirmar el nuevo acceso',['Tu nueva clave OWNER']);
@@ -318,6 +323,7 @@ const management=(()=>{
         if(['OPERATOR','SUPERVISOR'].includes(member.role))by('adminnav').textContent='Mi cuenta';
         new MutationObserver(()=>{if(!by('admin').classList.contains('hidden'))open('overview');}).observe(by('admin'),{attributes:true,attributeFilter:['class']});
         applyAccess();
+        Work.start();
     }
-    return {start,open};
+    return {start,open,password};
 })();
