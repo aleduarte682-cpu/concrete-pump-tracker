@@ -1,0 +1,1 @@
+export default {apiKey:'AIzaSyBgD6RKqARtaUR_1Y9qJrwG0xcooNS7YqM',authDomain:'concrete-pump-tracker.firebaseapp.com',projectId:'concrete-pump-tracker',databaseURL:'https://concrete-pump-tracker-default-rtdb.firebaseio.com',appId:'1:355176704209:web:c901b0ec3f107f8404bdf0'};
